@@ -1,6 +1,6 @@
 import { html, fmtShort, fmtMD, remaining } from '../util.js';
 import * as st from '../store.js';
-import { JOBS, POSITIONS, UPLOAD_POLICY, JOB_FILTERS, ALERT_CATEGORIES, CAREER_SITE } from '../data/seed.js';
+import { JOBS, POSITIONS, UPLOAD_POLICY, JOB_FILTERS, ALERT_CATEGORIES, CAREER_SITE, ORG } from '../data/seed.js';
 import { formData, toast, openModal, closeModal, navigate } from '../ui.js';
 import { publicShell, badge, empty } from './common.js';
 
@@ -57,7 +57,7 @@ function alertBox() {
   </form>`;
 }
 
-const HOME_NAV = [['jobs', '채용공고'], ['about', '재단 소개'], ['culture', '일하는 방식'], ['benefits', '근무 환경'], ['faq', 'FAQ']];
+const HOME_NAV = [['jobs', '채용공고'], ['about', '협회 소개'], ['culture', '핵심가치'], ['benefits', '근무 환경'], ['faq', 'FAQ']];
 
 export const home = {
   title: '채용공고',
@@ -69,10 +69,13 @@ export const home = {
     return publicShell(html`
       <section class="hero">
         <div class="container hero__inner">
+          <span class="stripes" aria-hidden="true"></span>
+          <p class="hero__eyebrow">${ORG.name} 채용</p>
           <h1 class="hero__title">${C.vision}</h1>
+          <p class="hero__lead">서울 현장의 사회복지사와 함께 일할 사무처 동료를 찾습니다.</p>
           <div class="hero__actions">
             <a href="#jobs" class="btn btn--primary btn--lg" data-action="scroll-to" data-target="jobs">채용공고 보기</a>
-            <a href="#/me" class="btn btn--light btn--lg">내 지원현황</a>
+            <a href="#/me" class="btn btn--secondary btn--lg">내 지원현황</a>
           </div>
         </div>
       </section>
@@ -91,14 +94,17 @@ export const home = {
       </section>
 
       <section class="band" id="about" aria-labelledby="about-title"><div class="container section">
-        <h2 class="section-title" id="about-title">재단 소개</h2>
+        <h2 class="section-title" id="about-title">협회 소개</h2>
         <p class="lead">${C.about}</p>
+        <p class="mission"><span class="mission__label">미션</span><strong>${C.mission}</strong></p>
         <ul class="kw-grid kw-grid--4">${C.areas.map((a) => html`<li class="kw kw--lg">${a.name}</li>`)}</ul>
       </div></section>
 
       <section class="container section" id="culture" aria-labelledby="culture-title">
-        <h2 class="section-title" id="culture-title">일하는 방식</h2>
-        <ol class="kw-grid principles">${C.principles.map((x, i) => html`<li class="kw principle"><span class="principle__n">${String(i + 1).padStart(2, '0')}</span><strong>${x.ko}</strong><span class="principle__en">${x.en}</span></li>`)}</ol>
+        <h2 class="section-title" id="culture-title">핵심가치</h2>
+        <ol class="values">${C.principles.map((x, i) => html`<li><span class="values__n">${String(i + 1).padStart(2, '0')}</span><span>${x.ko}</span></li>`)}</ol>
+        <h3 class="h3 section-sm">함께 일할 동료에게 바라는 모습</h3>
+        <ul class="kw-grid kw-grid--3">${C.traits.map((t) => html`<li class="kw principle"><strong>${t.name}</strong><span class="muted small">${t.text}</span></li>`)}</ul>
       </section>
 
       <section class="band" id="benefits" aria-labelledby="benefits-title"><div class="container section">

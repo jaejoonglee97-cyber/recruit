@@ -5,7 +5,7 @@
 import { DATA_VERSION, DEMO_CLOCK_DEFAULT, JOBS, POSITIONS, STAFF, STAGES, kst, UPLOAD_POLICY, CONSENT_VERSION, ALERT_CONSENT_VERSION } from './data/seed.js';
 import { buildDataset } from './data/personas.js';
 
-const KEY = 'anf-recruit-demo';
+const KEY = 'sasw-recruit-demo';
 let state = null;
 
 function initialState() {
@@ -26,7 +26,7 @@ function initialState() {
         screening: { state: 'published', draftAt: kst(2026, 11, 20, 16, 30), confirmedAt: kst(2026, 11, 20, 17, 10), confirmedBy: 'S2', publishedAt: kst(2026, 11, 21, 10, 0), publishedBy: 'S2', corrections: [] },
         final: { state: 'draft', corrections: [] },
       },
-      J26MARU: {
+      J26RC: {
         screening: { state: 'draft', corrections: [] },
         final: { state: 'draft', corrections: [] },
       },
@@ -220,7 +220,7 @@ export function submitApplication(appId) {
   delete a.pendingForm;
   a.positionId = form.positionId;
   if (!a.receiptNo) {
-    const prefix = j.id === 'J26MARU' ? '2026MR' : '2026H2';
+    const prefix = j.id === 'J26RC' ? '2026RC' : '2026H2';
     const n = state.applications.filter((x) => x.jobId === j.id && x.receiptNo).length + 1;
     a.receiptNo = `${prefix}-${String(n).padStart(4, '0')}`;
   }

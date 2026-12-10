@@ -305,7 +305,7 @@ const SECTIONS = [
   { id: 'consent', label: '개인정보 동의', keys: ['consent'] },
 ];
 const secOf = (k) => SECTIONS.find((s) => s.keys.some((x) => (x.endsWith('-') ? k.startsWith(x) : k === x)))?.id;
-const SOURCES = ['아산나눔재단 홈페이지', '아산나눔재단 뉴스레터', '아산나눔재단 SNS', '사람인', '잡코리아', '링크드인', '로켓펀치', '링커리어', '대학 취업지원실', '지인 소개', '기타'];
+const SOURCES = ['협회 홈페이지', '협회 소식지·문자', '협회 SNS', '복지넷 등 사회복지 채용 게시판', '사람인', '잡코리아', '대학 취업지원실·학과 게시판', '지인 소개', '기타'];
 const ACT_KINDS = ['수상', '대외활동', '봉사활동', '교육이수'];
 let formErrors = {};
 let submitting = false;

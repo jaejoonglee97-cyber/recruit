@@ -57,7 +57,7 @@ function render({ keepScroll = true } = {}) {
   const root = document.getElementById('app');
   const y = window.scrollY;
   root.innerHTML = String(match.view.render(match.params, query));
-  document.title = `${match.view.title} · 아산나눔재단 채용 (데모)`;
+  document.title = `${match.view.title} · 서울특별시사회복지사협회 채용 (데모)`;
   if (pathChanged) { window.scrollTo(0, 0); document.getElementById('main')?.focus({ preventScroll: true }); }
   else if (keepScroll) window.scrollTo(0, y);
   match.view.mounted?.(match.params, query);
