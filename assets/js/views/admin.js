@@ -1,6 +1,6 @@
 import { html, fmtDT, fmtShort, fmtBytes, pct, csv, download, maskEmail, toKstInput, fromKstInput, fmtMD, fmtTime } from '../util.js';
 import * as st from '../store.js';
-import { JOBS, POSITIONS, STAFF, ROLES, RUBRIC, STAGES } from '../data/seed.js';
+import { JOBS, POSITIONS, STAFF, ROLES, RUBRIC, STAGES, ORG } from '../data/seed.js';
 import { adminShell, badge, kv, pageHead, empty, tagChips } from './common.js';
 import { applicationView, eduText, carText, certText } from './applicant.js';
 import { navigate, rerender, toast, openModal, closeModal } from '../ui.js';
@@ -15,7 +15,7 @@ function guard(allowed, active, renderFn) {
   return adminShell(html`<div class="admin-page">${renderFn(me)}</div>`, active);
 }
 
-const jobOptions = (cur, ids = ['J26H2', 'J26MARU']) => html`<label class="field-inline"><span>공고</span><select class="input input--sm" data-onchange="pick-job">${ids.map((id) => html`<option value="${id}" ${cur === id ? 'selected' : ''}>${st.job(id).title}</option>`)}</select></label>`;
+const jobOptions = (cur, ids = ['J26H2', 'J26RC']) => html`<label class="field-inline"><span>공고</span><select class="input input--sm" data-onchange="pick-job">${ids.map((id) => html`<option value="${id}" ${cur === id ? 'selected' : ''}>${st.job(id).title}</option>`)}</select></label>`;
 const posName = (id) => POSITIONS[id]?.name || '-';
 const personaOf = (a) => st.account(a.accountId)?.persona;
 const resultBadge = (r) => (r ? badge(st.RESULT[r.result].label, st.RESULT[r.result].tone) : html`<span class="muted">-</span>`);
@@ -27,7 +27,7 @@ export const staffLogin = {
   render() {
     return html`<div class="admin-login">
       <div class="admin-login__card card">
-        <img src="assets/brand/logo-horizontal-green.png" alt="아산나눔재단" width="160" height="44">
+        <img src="assets/brand/logo-horizontal.png" alt="${ORG.name}" width="244" height="40">
         <h1 class="page-title">채용 관리 로그인</h1>
         <p class="page-sub">데모에서는 역할을 골라 바로 들어갑니다. 운영 버전에서는 관리자 추가 인증(2단계 인증)과 심사위원 권한 만료를 적용합니다.</p>
         <ul class="staff-list">${STAFF.map((s) => html`<li><button type="button" class="staff-btn" data-action="staff-login" data-id="${s.id}">
@@ -626,7 +626,7 @@ export const publish = {
       openModal(html`
         <p>발표를 실행하면 아래 대상자에게 결과가 공개되고 알림 발송 작업이 등록됩니다. 다른 공고·전형의 지원자 상태는 바뀌지 않습니다.</p>
         ${kv([['대상', `${list.length}명`], ['구분', Object.entries(c).map(([k, n]) => `${st.RESULT[k].label} ${n}`).join(' · ')], ['알림', `${list.length}건 (반송 예상 ${bounce}건)`], ['공개 시각', fmtDT(st.now(), { tz: true })]])}
-        <div class="notice-box small"><strong>안내문 예시</strong><br>[아산나눔재단] ${STAGES[stage].label} 결과가 발표되었습니다. 채용 사이트에 로그인해 결과와 다음 안내를 확인해 주세요.<br><span class="muted">— 메일에는 결과 확인 링크만 넣고 결과·내부 평가는 첨부하지 않습니다.</span></div>
+        <div class="notice-box small"><strong>안내문 예시</strong><br>[서울특별시사회복지사협회] ${STAGES[stage].label} 결과를 발표했습니다. 채용 사이트에 로그인해 결과와 다음 안내를 확인해 주십시오.<br><span class="muted">— 메일에는 결과 확인 링크만 넣고 결과·내부 평가는 첨부하지 않습니다.</span></div>
         <div class="row gap end"><button type="button" class="btn btn--ghost" data-action="close-modal">취소</button><button type="button" class="btn btn--primary" data-action="do-publish" data-stage="${stage}">발표 실행</button></div>`, { title: `${STAGES[stage].label} 발표 미리보기` });
     },
     'do-publish': (el, e, p, q) => {
