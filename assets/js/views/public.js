@@ -1,4 +1,5 @@
-import { html, fmtShort, fmtMD, remaining } from '../util.js';
+import { html, raw, fmtShort, fmtMD, remaining } from '../util.js';
+import { mountScene, mountCardTilt, jobArtSvg } from '../scene.js';
 import * as st from '../store.js';
 import { JOBS, POSITIONS, UPLOAD_POLICY, JOB_FILTERS, ALERT_CATEGORIES, CAREER_SITE, ORG } from '../data/seed.js';
 import { formData, toast, openModal, closeModal, navigate } from '../ui.js';
@@ -8,7 +9,8 @@ function jobCard(j) {
   const s = st.jobStatus(j);
   const t = st.now();
   const f = j.filter || {};
-  return html`<a class="job-card" href="#/jobs/${j.id}">
+  return html`<a class="job-card" href="#/jobs/${j.id}" data-tilt>
+    <div class="job-card__art">${raw(jobArtSvg(j.id))}<span class="job-card__go" aria-hidden="true">공고 보기 ↗</span></div>
     <div class="job-card__top">${badge(s.label, s.tone)}${s.key === 'open' && j.apply.to ? html`<strong class="job-card__remain">${remaining(j.apply.to, t)}</strong>` : ''}</div>
     <h3 class="job-card__title">${j.title}</h3>
     <ul class="job-card__tags">${[f.type, f.career, f.place].filter(Boolean).map((x) => html`<li>${x}</li>`)}</ul>
@@ -57,7 +59,58 @@ function alertBox() {
   </form>`;
 }
 
-const HOME_NAV = [['jobs', '채용공고'], ['about', '협회 소개'], ['culture', '핵심가치'], ['benefits', '근무 환경'], ['faq', 'FAQ']];
+const RAIL = ['미션', '비전', '협회', '모집 중'];
+
+/** 첫 화면 → 미션·비전·협회 소개 → 첫 공고 소개까지 이어지는 스크롤 장면 */
+function sceneBlock(C, job) {
+  const s = st.jobStatus(job);
+  return html`<section class="scene" data-scene aria-label="${ORG.name} 소개">
+    <div class="scene__stage">
+      <div class="scene__zoom" aria-hidden="true">
+        <div class="scene__far"><canvas></canvas></div>
+        <div class="scene__near"><canvas></canvas></div>
+      </div>
+      <div class="scene__scrim" aria-hidden="true"></div>
+      <div class="scene__fade" aria-hidden="true"></div>
+      <div class="scene__light" aria-hidden="true"></div>
+
+      <h1 class="scene__logo"><img src="assets/brand/logo-horizontal-reverse.png" alt="${ORG.name}" width="2000" height="329"><span class="scene__logo-sub">채용</span></h1>
+      <a href="#scene-mission" class="scene__hint" data-action="scene-next"><span>스크롤해서 둘러보기</span><i aria-hidden="true"></i></a>
+
+      <div class="scene__beats">
+        <article class="beat" id="scene-mission" data-beat="0.2,0.3,0.43,0.49">
+          <p class="beat__k">MISSION · 미션</p>
+          <h2 class="beat__t">${C.mission}</h2>
+          <p class="beat__d">${C.aboutDetail}</p>
+        </article>
+        <article class="beat" data-beat="0.47,0.55,0.65,0.7">
+          <p class="beat__k">VISION · 비전</p>
+          <h2 class="beat__t beat__t--xl">사회복지사의 목소리를 정책으로!<br>사회복지사의 열정을 권리로!</h2>
+        </article>
+        <article class="beat" data-beat="0.68,0.75,0.83,0.87">
+          <p class="beat__k">ABOUT · 협회</p>
+          <h2 class="beat__t">${C.about}</h2>
+          <ul class="beat__kw">${C.areas.map((a) => html`<li>${a.name}</li>`)}</ul>
+        </article>
+        <article class="beat beat--job" data-beat="0.85,0.93">
+          <p class="beat__k">NOW HIRING · 지금 모집 중</p>
+          <a class="feature" href="#/jobs/${job.id}">
+            <span class="feature__art">${raw(jobArtSvg(job.id))}</span>
+            <span class="feature__body">
+              <span class="feature__meta">${badge(s.label, s.tone)}${s.key === 'open' && job.apply.to ? html`<strong>${remaining(job.apply.to, st.now())}</strong>` : ''}</span>
+              <strong class="feature__title">${job.title}</strong>
+              <span class="feature__sum">${job.summary}</span>
+              <span class="feature__go">공고 보기 ↗</span>
+            </span>
+          </a>
+          <a href="#jobs" class="beat__more" data-action="scroll-to" data-target="jobs">전체 공고 ${JOBS.length}건 아래에서 보기 ↓</a>
+        </article>
+      </div>
+
+      <ol class="scene__rail" aria-hidden="true">${RAIL.map((l) => html`<li data-rail><span>${l}</span></li>`)}</ol>
+    </div>
+  </section>`;
+}
 
 export const home = {
   title: '채용공고',
@@ -66,24 +119,10 @@ export const home = {
     const jobs = filterJobs(q).sort((a, b) => order[st.jobStatus(a).key] - order[st.jobStatus(b).key]);
     const filtered = q.state || JOB_FILTERS.some(({ key }) => q[key]);
     const C = CAREER_SITE;
+    const featured = JOBS.find((j) => st.jobStatus(j).key === 'open') || JOBS.find((j) => st.jobStatus(j).key === 'upcoming') || JOBS[0];
     return publicShell(html`
-      <section class="hero">
-        <div class="container hero__inner">
-          <span class="stripes" aria-hidden="true"></span>
-          <p class="hero__eyebrow">${ORG.name} 채용</p>
-          <h1 class="hero__title">${C.vision}</h1>
-          <p class="hero__lead">서울 현장의 사회복지사와 함께 일할 사무처 동료를 찾습니다.</p>
-          <div class="hero__actions">
-            <a href="#jobs" class="btn btn--primary btn--lg" data-action="scroll-to" data-target="jobs">채용공고 보기</a>
-            <a href="#/me" class="btn btn--secondary btn--lg">내 지원현황</a>
-          </div>
-        </div>
-      </section>
-      <nav class="subnav" aria-label="페이지 내 이동"><div class="container subnav__inner">
-        ${HOME_NAV.map(([id, l]) => html`<a href="#${id}" class="subnav__link" data-action="scroll-to" data-target="${id}">${l}</a>`)}
-      </div></nav>
-
-      <section class="container section" id="jobs" aria-labelledby="jobs-title">
+      ${sceneBlock(C, featured)}
+      <section class="space" id="jobs" aria-labelledby="jobs-title"><div class="container section">
         <div class="section-head">
           <h2 class="section-title" id="jobs-title">채용공고 <span class="section-count">${jobs.length}</span></h2>
           ${filtered ? html`<a class="small" href="#/">필터 초기화</a>` : ''}
@@ -91,13 +130,6 @@ export const home = {
         ${filterBar(q)}
         ${jobs.length ? html`<div class="job-grid">${jobs.map(jobCard)}</div>` : empty('조건에 맞는 공고가 없습니다.')}
         ${alertBox()}
-      </section>
-
-      <section class="band" id="about" aria-labelledby="about-title"><div class="container section">
-        <h2 class="section-title" id="about-title">협회 소개</h2>
-        <p class="lead">${C.about}</p>
-        <p class="mission"><span class="mission__label">미션</span><strong>${C.mission}</strong></p>
-        <ul class="kw-grid kw-grid--4">${C.areas.map((a) => html`<li class="kw kw--lg">${a.name}</li>`)}</ul>
       </div></section>
 
       <section class="container section" id="culture" aria-labelledby="culture-title">
@@ -126,6 +158,7 @@ export const home = {
         </div>
       </section>`, 'jobs');
   },
+  mounted() { mountScene(document); mountCardTilt(document); },
   changes: {
     filter: (el, e, p, q) => {
       const next = { ...q, [el.name]: el.value };
@@ -134,7 +167,15 @@ export const home = {
     },
   },
   actions: {
-    'scroll-to': (el) => document.getElementById(el.dataset.target)?.scrollIntoView({ behavior: 'smooth' }),
+    'scroll-to': (el) => document.getElementById(el.dataset.target)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
+    'scene-next': () => {
+      const sc = document.querySelector('[data-scene]');
+      if (!sc) return;
+      const stage = sc.querySelector('.scene__stage');
+      const span = sc.offsetHeight - stage.offsetHeight;
+      const top = sc.getBoundingClientRect().top + window.scrollY - (document.querySelector('.site-header')?.offsetHeight || 0);
+      window.scrollTo({ top: top + span * 0.3, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    },
     'alert-unsub': () => openModal(html`<form data-form="alert-unsub">
       <label class="field"><span class="field__label">알림을 신청한 이메일</span><input type="email" class="input" name="email" required autocomplete="email"></label>
       <div class="row gap end"><button type="button" class="btn btn--ghost" data-action="close-modal">취소</button><button class="btn btn--primary">수신 거부</button></div>
