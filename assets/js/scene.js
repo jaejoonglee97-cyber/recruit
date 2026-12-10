@@ -122,12 +122,12 @@ function createScene(scene) {
     for (let i = 0; i < 7; i++) {
       const x = W * (0.05 + R() * 0.9), wdt = W * (0.03 + R() * 0.07);
       const lg = c.createLinearGradient(x, 0, x - W * 0.25, H);
-      lg.addColorStop(0, 'rgba(0,143,145,0.05)'); lg.addColorStop(1, 'rgba(0,143,145,0)');
+      lg.addColorStop(0, 'rgba(0,143,145,0.025)'); lg.addColorStop(1, 'rgba(0,143,145,0)');
       c.fillStyle = lg; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + wdt, 0); c.lineTo(x + wdt - W * 0.25, H); c.lineTo(x - W * 0.25, H); c.closePath(); c.fill();
     }
     for (let i = 0; i < 260; i++) {
       const r = (R() * 1.1 + 0.3) * d;
-      c.fillStyle = `rgba(0,122,124,${0.08 + R() * 0.22})`;
+      c.fillStyle = `rgba(0,122,124,${0.05 + R() * 0.13})`;
       c.beginPath(); c.arc(R() * W, R() * H, r, 0, Math.PI * 2); c.fill();
     }
     c.restore();
@@ -155,7 +155,7 @@ function createScene(scene) {
       const x1 = cx + (s.x * f) / dz, y1 = cy + (s.y * f) / dz;
       if (x1 < -50 || x1 > W + 50 || y1 < -50 || y1 > H + 50) continue;
       const x2 = cx + (s.x * f) / dz2, y2 = cy + (s.y * f) / dz2;
-      const a = 0.75 * Math.pow(1 - z, 1.4) * smooth(0, 0.08, 1 - z);
+      const a = 0.4 * Math.pow(1 - z, 1.4) * smooth(0, 0.08, 1 - z);
       if (a < 0.02) continue;
       c.strokeStyle = s.c; c.globalAlpha = a;
       c.lineWidth = (s.w * (1.4 - z) + 0.2) * d;
