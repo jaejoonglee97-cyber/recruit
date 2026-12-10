@@ -74,20 +74,26 @@ function sceneBlock(C, job) {
       <div class="scene__fade" aria-hidden="true"></div>
       <div class="scene__light" aria-hidden="true"></div>
 
-      <h1 class="scene__logo"><img src="assets/brand/logo-horizontal-reverse.png" alt="${ORG.name}" width="2000" height="329"><span class="scene__logo-sub">채용</span></h1>
+      <h1 class="scene__logo">
+        <span class="scene__mark">
+          <img class="scene__sym" src="assets/brand/symbol-color.png" alt="" width="776" height="490">
+          <img class="scene__word" src="assets/brand/wordmark-color.png" alt="${ORG.name}" width="1400" height="326">
+        </span>
+        <span class="scene__logo-sub">채용</span>
+      </h1>
       <a href="#scene-mission" class="scene__hint" data-action="scene-next"><span>스크롤해서 둘러보기</span><i aria-hidden="true"></i></a>
 
       <div class="scene__beats">
-        <article class="beat" id="scene-mission" data-beat="0.2,0.3,0.43,0.49">
+        <article class="beat" id="scene-mission" data-beat="0.22,0.3,0.46,0.5">
           <p class="beat__k">MISSION · 미션</p>
           <h2 class="beat__t">${C.mission}</h2>
           <p class="beat__d">${C.aboutDetail}</p>
         </article>
-        <article class="beat" data-beat="0.47,0.55,0.65,0.7">
+        <article class="beat" data-beat="0.5,0.54,0.67,0.71">
           <p class="beat__k">VISION · 비전</p>
           <h2 class="beat__t beat__t--xl">사회복지사의 목소리를 정책으로!<br>사회복지사의 열정을 권리로!</h2>
         </article>
-        <article class="beat" data-beat="0.68,0.75,0.83,0.87">
+        <article class="beat" data-beat="0.71,0.75,0.83,0.87">
           <p class="beat__k">ABOUT · 협회</p>
           <h2 class="beat__t">${C.about}</h2>
           <ul class="beat__kw">${C.areas.map((a) => html`<li>${a.name}</li>`)}</ul>
@@ -107,6 +113,7 @@ function sceneBlock(C, job) {
         </article>
       </div>
 
+      <div class="scene__wipe" aria-hidden="true"><i></i><i></i><i></i></div>
       <ol class="scene__rail" aria-hidden="true">${RAIL.map((l) => html`<li data-rail><span>${l}</span></li>`)}</ol>
     </div>
   </section>`;
