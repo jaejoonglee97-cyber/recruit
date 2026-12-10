@@ -1,11 +1,21 @@
 // 채용 홈 첫 화면 — 스크롤 연동 장면 + 커서 깊이감
 //
 // - 모든 장면 변화는 스크롤 위치(p, 0~1)의 함수다. 멈추면 그 상태로 멈추고, 위로 올리면 같은 길로 되돌아간다.
+// - 화면은 실제 스크롤 위치를 짧은 관성으로 따라간다(휠의 끊김 완화). 멈추면 정확히 그 위치로 수렴한다.
+// - 첫 전환: 협회 심볼 'U' 안의 연두 원을 향해 날아 들어가 빛줄기 공간으로 진입한다.
+// - 미션→비전→협회 사이는 기준서의 3줄 띠가 화면을 쓸고 지나가며 넘긴다.
 // - 빛줄기(하이퍼스페이스) 길이만 스크롤 속도에 반응하고, 멈추면 짧은 시간 안에 원래 길이로 가라앉는다.
 // - 커서: 가까운 레이어 약 10px, 먼 배경 약 3px. 서로 다른 속도로 따라오고, 커서가 나가면 중앙으로 천천히 돌아온다.
 // - 모션 줄이기 설정에서는 아무것도 움직이지 않고, CSS가 같은 내용을 정적인 이미지·텍스트로 보여 준다.
 
-const PALETTE = ['#00b4ac', '#00a9ac', '#009b9d', '#7fd4d0', '#e6f4f4', '#ffffff'];
+const PALETTE = ['#008f91', '#00a9ac', '#009b9d', '#007a7c', '#00b4ac', '#7fd4d0'];
+// 캔버스 픽셀 상한 — 큰 고해상도 화면에서 메모리가 과하게 쓰이지 않도록
+const MAX_NEAR_PX = 3_500_000;
+const MAX_FAR_PX = 1_600_000;
+const SCROLL_EASE = 10;  // 스크롤 관성 (클수록 빨리 따라감)
+const LEAF = { x: 0.4987, y: 0.4653 }; // 심볼 이미지 안 연두 원의 중심
+const FLY_SCALE = 18;   // 심볼 통과 시 최대 확대 배율
+const WIPES = [[0.455, 0.545], [0.665, 0.755]]; // 3줄 띠가 지나가는 구간
 const NEAR_PX = 10;   // 가까운 이미지 레이어 이동 폭 (8~12px)
 const FAR_PX = 3;     // 먼 배경 이동 폭 (2~4px)
 
@@ -38,6 +48,10 @@ function createScene(scene) {
   const near = scene.querySelector('.scene__near');
   const zoom = scene.querySelector('.scene__zoom');
   const light = scene.querySelector('.scene__light');
+  const sym = scene.querySelector('.scene__sym');
+  const word = scene.querySelector('.scene__word');
+  const sub = scene.querySelector('.scene__logo-sub');
+  const wipe = scene.querySelector('.scene__wipe');
   const farCv = far.querySelector('canvas');
   const nearCv = near.querySelector('canvas');
   const beats = [...scene.querySelectorAll('[data-beat]')].map((el) => ({ el, r: el.dataset.beat.split(',').map(Number) }));
@@ -47,7 +61,7 @@ function createScene(scene) {
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   const st = {
-    w: 0, h: 0, dpr: 1, stars: [], p: -1, lastP: 0, lastT: performance.now(), vel: 0,
+    w: 0, h: 0, dpr: 1, stars: [], p: -1, cp: null, fly: { dx: 0, dy: 0 }, lastP: 0, lastT: performance.now(), vel: 0,
     mt: { x: 0, y: 0 }, nearC: { x: 0, y: 0 }, farC: { x: 0, y: 0 },
     lt: { x: 0.5, y: 0.45 }, lc: { x: 0.5, y: 0.45 }, inside: false,
     visible: true, raf: 0, dead: false,
@@ -67,7 +81,21 @@ function createScene(scene) {
     // 레이어는 가장자리가 보이지 않도록 조금 크게 깔린다 (CSS inset 음수)
     for (const cv of [farCv, nearCv]) {
       const b = cv.parentElement.getBoundingClientRect();
-      cv.width = Math.round(b.width * st.dpr); cv.height = Math.round(b.height * st.dpr);
+      const bw = Math.max(1, b.width), bh = Math.max(1, b.height);
+      // 먼 배경은 흐릿해도 되므로 1배, 빛줄기는 상한 안에서 최대 2배
+      const want = cv === farCv ? 1 : st.dpr;
+      const k = Math.min(want, Math.sqrt((cv === farCv ? MAX_FAR_PX : MAX_NEAR_PX) / (bw * bh)));
+      cv.width = Math.round(bw * k); cv.height = Math.round(bh * k);
+      cv.dataset.k = k;
+    }
+    // 심볼의 연두 원이 화면 중앙으로 오도록 필요한 이동량 (변형 없는 상태에서 잰다)
+    if (sym) {
+      const prev = sym.style.transform; sym.style.transform = 'none';
+      const sr = sym.getBoundingClientRect();
+      sym.style.transform = prev;
+      const lx = sr.left + sr.width * LEAF.x, ly = sr.top + sr.height * LEAF.y;
+      st.fly.dx = (r.left + r.width / 2) - lx;
+      st.fly.dy = (r.top + r.height * 0.47) - ly;
     }
     const n = st.w < 700 ? 320 : 620;
     const R = rng(1986);
@@ -81,25 +109,25 @@ function createScene(scene) {
     st.p = -1; // 다음 프레임에 다시 그린다
   }
 
-  /** 먼 배경: 깊은 청록 공간 + 옅은 빛기둥 + 작은 별. 크기가 바뀔 때만 그린다. */
+  /** 먼 배경: 흰 공간 + 옅은 청록 빛기둥 + 작은 점. 크기가 바뀔 때만 그린다. */
   function drawFar() {
     const c = farCv.getContext('2d');
-    const W = farCv.width, H = farCv.height, d = st.dpr;
+    const W = farCv.width, H = farCv.height, d = +farCv.dataset.k || 1;
     const g = c.createRadialGradient(W * 0.5, H * 0.46, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
-    g.addColorStop(0, '#0a6b6d'); g.addColorStop(0.35, '#014d4f'); g.addColorStop(0.75, '#002b2c'); g.addColorStop(1, '#001a1b');
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, '#f7fbfb'); g.addColorStop(0.8, '#eaf5f5'); g.addColorStop(1, '#dff0f0');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     // 위에서 비스듬히 내려오는 옅은 빛기둥
-    c.save(); c.globalCompositeOperation = 'lighter';
+    c.save();
     const R = rng(46);
     for (let i = 0; i < 7; i++) {
       const x = W * (0.05 + R() * 0.9), wdt = W * (0.03 + R() * 0.07);
       const lg = c.createLinearGradient(x, 0, x - W * 0.25, H);
-      lg.addColorStop(0, 'rgba(0,180,172,0.10)'); lg.addColorStop(1, 'rgba(0,180,172,0)');
+      lg.addColorStop(0, 'rgba(0,143,145,0.05)'); lg.addColorStop(1, 'rgba(0,143,145,0)');
       c.fillStyle = lg; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + wdt, 0); c.lineTo(x + wdt - W * 0.25, H); c.lineTo(x - W * 0.25, H); c.closePath(); c.fill();
     }
     for (let i = 0; i < 260; i++) {
       const r = (R() * 1.1 + 0.3) * d;
-      c.fillStyle = `rgba(230,244,244,${0.15 + R() * 0.5})`;
+      c.fillStyle = `rgba(0,122,124,${0.08 + R() * 0.22})`;
       c.beginPath(); c.arc(R() * W, R() * H, r, 0, Math.PI * 2); c.fill();
     }
     c.restore();
@@ -108,19 +136,18 @@ function createScene(scene) {
   /** 가까운 이미지 레이어: 소실점으로 빨려 들어가는 빛줄기. 스크롤 위치만큼 앞으로 나아간다. */
   function drawNear(p) {
     const c = nearCv.getContext('2d');
-    const W = nearCv.width, H = nearCv.height, d = st.dpr;
+    const W = nearCv.width, H = nearCv.height, d = +nearCv.dataset.k || 1;
     c.clearRect(0, 0, W, H);
     const cx = W / 2, cy = H * 0.47, f = Math.min(W, H) * 0.32;
     // 소실점의 연두 빛 — 장면이 깊어질수록 커진다
     const glowR = Math.min(W, H) * (0.16 + 0.22 * smooth(0.05, 0.7, p));
     const gg = c.createRadialGradient(cx, cy, 0, cx, cy, glowR);
-    gg.addColorStop(0, 'rgba(166,205,57,0.55)'); gg.addColorStop(0.25, 'rgba(166,205,57,0.18)'); gg.addColorStop(1, 'rgba(0,180,172,0)');
+    gg.addColorStop(0, 'rgba(166,205,57,0.38)'); gg.addColorStop(0.3, 'rgba(166,205,57,0.12)'); gg.addColorStop(1, 'rgba(166,205,57,0)');
     c.fillStyle = gg; c.fillRect(0, 0, W, H);
 
-    const travel = p * 2.4;
+    const travel = p * 2.4 + 0.6 * smooth(0.04, 0.24, p); // 심볼 통과 구간에서 한 번 더 가속
     const len = 0.012 + Math.min(0.4, Math.abs(st.vel) * 0.16) + 0.04 * smooth(0.1, 0.6, p);
     c.lineCap = 'round';
-    c.globalCompositeOperation = 'lighter';
     for (const s of st.stars) {
       let z = (s.z - travel) % 1; if (z < 0) z += 1;
       const dz = 0.04 + z * 0.96;            // 1 = 가장 멀다
@@ -128,7 +155,7 @@ function createScene(scene) {
       const x1 = cx + (s.x * f) / dz, y1 = cy + (s.y * f) / dz;
       if (x1 < -50 || x1 > W + 50 || y1 < -50 || y1 > H + 50) continue;
       const x2 = cx + (s.x * f) / dz2, y2 = cy + (s.y * f) / dz2;
-      const a = Math.pow(1 - z, 1.4) * smooth(0, 0.08, 1 - z);
+      const a = 0.75 * Math.pow(1 - z, 1.4) * smooth(0, 0.08, 1 - z);
       if (a < 0.02) continue;
       c.strokeStyle = s.c; c.globalAlpha = a;
       c.lineWidth = (s.w * (1.4 - z) + 0.2) * d;
@@ -139,18 +166,38 @@ function createScene(scene) {
 
   function progress() {
     const r = scene.getBoundingClientRect();
-    const hh = header ? header.getBoundingClientRect().bottom : 0;
     const span = r.height - stage.offsetHeight;
-    return span > 0 ? clamp((Math.max(0, hh) - r.top) / span) : 0;
+    return span > 0 ? clamp(-r.top / span) : 0;
   }
 
   function applyScroll(p) {
     scene.style.setProperty('--p', p.toFixed(4));
-    // 로고: 잠시 머문 뒤 서서히 사라진다
-    const logoOut = smooth(0.05, 0.24, p);
+    // 로고: 잠시 머문 뒤 글자는 옆으로 빠지고, 심볼 'U'의 연두 원을 향해 날아 들어간다
+    const logoOut = smooth(0.04, 0.2, p);
     scene.style.setProperty('--logo-o', (1 - logoOut).toFixed(3));
-    scene.style.setProperty('--logo-s', (1 + 0.1 * logoOut).toFixed(4));
-    scene.style.setProperty('--logo-b', `${(logoOut * 8).toFixed(2)}px`);
+    const wOut = smooth(0.03, 0.1, p);
+    if (word) {
+      word.style.opacity = (1 - wOut).toFixed(3);
+      word.style.transform = `translateX(${(wOut * 70).toFixed(1)}px)`;
+      word.style.filter = wOut > 0.01 ? `blur(${(wOut * 6).toFixed(2)}px)` : 'none';
+      sub.style.opacity = (1 - wOut).toFixed(3);
+    }
+    if (sym) {
+      const toC = smooth(0.03, 0.13, p);
+      const sc = Math.pow(FLY_SCALE, smooth(0.05, 0.23, p));
+      const so = 1 - smooth(0.13, 0.21, p);
+      sym.style.transform = `translate(${(st.fly.dx * toC).toFixed(1)}px, ${(st.fly.dy * toC).toFixed(1)}px) scale(${sc.toFixed(4)})`;
+      sym.style.opacity = so.toFixed(3);
+      sym.style.filter = p > 0.1 ? `blur(${(smooth(0.1, 0.21, p) * 2.2).toFixed(2)}px)` : 'none';
+      sym.style.visibility = so < 0.005 ? 'hidden' : 'visible';
+    }
+    // 3줄 띠 와이프 — 오른쪽에서 왼쪽으로 화면을 쓸고 지나간다
+    if (wipe) {
+      let wx = null;
+      for (const [a, b] of WIPES) if (p > a && p < b) { const t = (p - a) / (b - a); wx = lerp(st.w, -wipe.offsetWidth, t * t * (3 - 2 * t)); }
+      wipe.style.visibility = wx == null ? 'hidden' : 'visible';
+      wipe.style.transform = wx != null ? `translateX(${wx.toFixed(1)}px)` : '';
+    }
     // 대표 이미지: 화면에 머문 상태에서 천천히 확대
     scene.style.setProperty('--zoom', (1 + 0.38 * smooth(0.03, 0.85, p)).toFixed(4));
     // 글자가 들어올 때 배경을 조금 눌러 가독성 확보
@@ -171,15 +218,20 @@ function createScene(scene) {
       if (p >= i0) cur = beats.indexOf(b) + 1;
     }
     rail.forEach((el, i) => el.classList.toggle('is-on', i < cur));
-    // 장면 위에서는 메뉴를 어두운 유리 스타일로
-    header?.classList.toggle('is-dark', scene.getBoundingClientRect().bottom > (header?.offsetHeight || 0) + 8);
   }
 
   function frame(t) {
     if (st.dead) return;
     if (!scene.isConnected) { destroy(); return; }
     const dt = Math.min(0.1, Math.max(0.001, (t - st.lastT) / 1000)); st.lastT = t;
-    const p = progress();
+    // 관성: 실제 스크롤 위치(target)를 짧게 늦게 따라가고, 거의 도달하면 정확히 맞춘다
+    const target = progress();
+    if (st.cp == null) st.cp = target;
+    st.cp = lerp(st.cp, target, 1 - Math.exp(-dt * SCROLL_EASE));
+    if (Math.abs(target - st.cp) < 0.0002) st.cp = target;
+    const p = st.cp;
+    // 첫 화면(맨 위)에서는 메뉴를 숨기고 로고만 가득 — 실제 스크롤 위치 기준
+    header?.classList.toggle('is-hidden', target < 0.025);
     const scrolled = p !== st.p;
     const rawVel = (p - st.lastP) / dt; st.lastP = p;
     st.vel = lerp(st.vel, rawVel, 1 - Math.exp(-dt * 10));
@@ -192,13 +244,24 @@ function createScene(scene) {
     st.farC.x = lerp(st.farC.x, st.mt.x, kf); st.farC.y = lerp(st.farC.y, st.mt.y, kf);
     const kl = 1 - Math.exp(-dt * (st.inside ? 8 : 1.6));
     st.lc.x = lerp(st.lc.x, st.lt.x, kl); st.lc.y = lerp(st.lc.y, st.lt.y, kl);
-    near.style.transform = `translate3d(${(-st.nearC.x * NEAR_PX).toFixed(2)}px, ${(-st.nearC.y * NEAR_PX).toFixed(2)}px, 0)`;
-    far.style.transform = `translate3d(${(-st.farC.x * FAR_PX).toFixed(2)}px, ${(-st.farC.y * FAR_PX).toFixed(2)}px, 0)`;
+    near.style.transform = `translate(${(-st.nearC.x * NEAR_PX).toFixed(2)}px, ${(-st.nearC.y * NEAR_PX).toFixed(2)}px)`;
+    far.style.transform = `translate(${(-st.farC.x * FAR_PX).toFixed(2)}px, ${(-st.farC.y * FAR_PX).toFixed(2)}px)`;
     light.style.setProperty('--lx', `${(st.lc.x * 100).toFixed(2)}%`);
     light.style.setProperty('--ly', `${(st.lc.y * 100).toFixed(2)}%`);
 
     if (st.visible && (scrolled || st.vel !== 0)) drawNear(p);
     st.p = p;
+    // 움직이는 것이 없으면 루프를 멈춘다 (스크롤·커서 이벤트가 다시 깨운다)
+    const settling = st.vel !== 0 || st.cp !== target
+      || Math.abs(st.nearC.x - st.mt.x) + Math.abs(st.nearC.y - st.mt.y) > 0.002
+      || Math.abs(st.farC.x - st.mt.x) + Math.abs(st.farC.y - st.mt.y) > 0.002
+      || Math.abs(st.lc.x - st.lt.x) + Math.abs(st.lc.y - st.lt.y) > 0.001;
+    st.raf = scrolled || settling ? requestAnimationFrame(frame) : 0;
+  }
+
+  function wake() {
+    if (st.dead || st.raf) return;
+    st.lastT = performance.now();
     st.raf = requestAnimationFrame(frame);
   }
 
@@ -210,24 +273,29 @@ function createScene(scene) {
     st.mt.x = x * 2 - 1; st.mt.y = y * 2 - 1;
     st.lt.x = x; st.lt.y = y;
     light.classList.add('is-on');
+    wake();
   }
   function onLeave() {
     st.inside = false;
     st.mt.x = 0; st.mt.y = 0; st.lt.x = 0.5; st.lt.y = 0.45;
     light.classList.remove('is-on');
+    wake();
   }
 
-  const io = new IntersectionObserver(([en]) => { st.visible = en.isIntersecting; if (st.visible) st.p = -1; });
-  const ro = new ResizeObserver(() => resize());
+  const io = new IntersectionObserver(([en]) => { st.visible = en.isIntersecting; if (st.visible) { st.p = -1; wake(); } });
+  const ro = new ResizeObserver(() => { resize(); wake(); });
+  const onScroll = () => wake();
 
   function destroy() {
     if (st.dead) return;
     st.dead = true;
     cancelAnimationFrame(st.raf);
     io.disconnect(); ro.disconnect();
+    window.removeEventListener('scroll', onScroll);
     window.removeEventListener('pointermove', onMove);
     document.documentElement.removeEventListener('pointerleave', onLeave);
     window.removeEventListener('blur', onLeave);
+    header?.classList.remove('is-hidden');
     if (active && active.scene === scene) active = null;
   }
 
@@ -242,9 +310,12 @@ function createScene(scene) {
 
   scene.classList.add('is-live');
   resize();
-  applyScroll(progress());
-  drawNear(progress());
+  st.cp = progress();
+  header?.classList.toggle('is-hidden', st.cp < 0.025);
+  applyScroll(st.cp);
+  drawNear(st.cp);
   io.observe(stage); ro.observe(stage);
+  window.addEventListener('scroll', onScroll, { passive: true });
   if (finePointer) {
     window.addEventListener('pointermove', onMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
@@ -277,11 +348,11 @@ export function jobArtSvg(id) {
   for (let i = 0; i < 70; i++) {
     const a = R() * Math.PI * 2, r1 = 18 + R() * 60, r2 = r1 + 30 + R() * 200;
     const c = PALETTE[Math.floor(R() * PALETTE.length)];
-    lines += `<line x1="${(vx + Math.cos(a) * r1).toFixed(1)}" y1="${(vy + Math.sin(a) * r1).toFixed(1)}" x2="${(vx + Math.cos(a) * r2).toFixed(1)}" y2="${(vy + Math.sin(a) * r2).toFixed(1)}" stroke="${c}" stroke-opacity="${(0.25 + R() * 0.6).toFixed(2)}" stroke-width="${(0.6 + R() * 1.6).toFixed(2)}" stroke-linecap="round"/>`;
+    lines += `<line x1="${(vx + Math.cos(a) * r1).toFixed(1)}" y1="${(vy + Math.sin(a) * r1).toFixed(1)}" x2="${(vx + Math.cos(a) * r2).toFixed(1)}" y2="${(vy + Math.sin(a) * r2).toFixed(1)}" stroke="${c}" stroke-opacity="${(0.3 + R() * 0.55).toFixed(2)}" stroke-width="${(0.6 + R() * 1.6).toFixed(2)}" stroke-linecap="round"/>`;
   }
   const gid = `g${h.toString(36)}`;
   return `<svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-    <defs><radialGradient id="${gid}" cx="${(vx / 4).toFixed(1)}%" cy="${(vy / 2.4).toFixed(1)}%" r="85%"><stop offset="0" stop-color="#0a6b6d"/><stop offset=".45" stop-color="#014d4f"/><stop offset="1" stop-color="#001f20"/></radialGradient>
+    <defs><radialGradient id="${gid}" cx="${(vx / 4).toFixed(1)}%" cy="${(vy / 2.4).toFixed(1)}%" r="85%"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#e6f4f4"/><stop offset="1" stop-color="#c6e6e6"/></radialGradient>
     <radialGradient id="${gid}l"><stop offset="0" stop-color="#a6cd39" stop-opacity=".6"/><stop offset="1" stop-color="#a6cd39" stop-opacity="0"/></radialGradient></defs>
     <rect width="400" height="240" fill="url(#${gid})"/><circle cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="46" fill="url(#${gid}l)"/>${lines}</svg>`;
 }

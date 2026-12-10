@@ -33,7 +33,6 @@ export function siteHeader(active = '') {
     <div class="container site-header__inner">
       <a href="#/" class="brand" aria-label="${ORG.name} 채용 홈">
         <img src="assets/brand/logo-horizontal.png" alt="${ORG.name}" class="brand__logo" width="219" height="36">
-        <img src="assets/brand/logo-horizontal-reverse.png" alt="" class="brand__logo brand__logo--rev" width="219" height="36">
         <span class="brand__divider" aria-hidden="true"></span>
         <span class="brand__sub">채용</span>
       </a>
