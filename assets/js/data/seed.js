@@ -11,9 +11,13 @@ export const ORG = {
   short: '협회',
   siteTitle: '서울특별시사회복지사협회 채용',
   contact: '경영지원팀 채용 담당 recruit@example.com (데모용 가상 주소)',
-  /** 협회 공식 채널 — 푸터에 표시. 데모라 실제 주소는 담당자 확인 후 넣는다. */
+  /** 협회 공식 채널 — 푸터에 표시 (협회 웹진 '고정 링크' 목록 기준) */
   sns: [
-    { key: 'home', label: '협회 홈페이지', url: 'https://sasw.or.kr' },
+    { key: 'home', label: '홈페이지', url: 'https://sasw.or.kr/' },
+    { key: 'kakao', label: '카카오톡 채널', url: 'https://pf.kakao.com/_EUxjxlxb' },
+    { key: 'instagram', label: '인스타그램', url: 'https://www.instagram.com/sasw1986' },
+    { key: 'facebook', label: '페이스북', url: 'https://www.facebook.com/seoulsocialworker' },
+    { key: 'youtube', label: '유튜브', url: 'https://www.youtube.com/user/Seoulsocailworkers' },
   ],
 };
 
