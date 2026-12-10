@@ -14,8 +14,9 @@ const MAX_NEAR_PX = 3_500_000;
 const MAX_FAR_PX = 1_600_000;
 const SCROLL_EASE = 10;  // 스크롤 관성 (클수록 빨리 따라감)
 const LEAF = { x: 0.4987, y: 0.4653 }; // 심볼 이미지 안 연두 원의 중심
-const FLY_SCALE = 18;   // 심볼 통과 시 최대 확대 배율
-const WIPES = [[0.455, 0.545], [0.665, 0.755]]; // 3줄 띠가 지나가는 구간
+const FLY_SCALE = 18;
+const FLY_K = 0.724; // 장면을 길게 늘린 만큼 로고 통과 구간은 원래 길이를 유지 (q = p / FLY_K)   // 심볼 통과 시 최대 확대 배율
+const WIPES = [[0.395, 0.465], [0.625, 0.695]]; // 3줄 띠가 지나가는 구간
 const NEAR_PX = 10;   // 가까운 이미지 레이어 이동 폭 (8~12px)
 const FAR_PX = 3;     // 먼 배경 이동 폭 (2~4px)
 
@@ -145,7 +146,7 @@ function createScene(scene) {
     gg.addColorStop(0, 'rgba(166,205,57,0.38)'); gg.addColorStop(0.3, 'rgba(166,205,57,0.12)'); gg.addColorStop(1, 'rgba(166,205,57,0)');
     c.fillStyle = gg; c.fillRect(0, 0, W, H);
 
-    const travel = p * 2.4 + 0.6 * smooth(0.04, 0.24, p); // 심볼 통과 구간에서 한 번 더 가속
+    const travel = p * 2.4 + 0.6 * smooth(0.04, 0.24, p / FLY_K); // 심볼 통과 구간에서 한 번 더 가속
     const len = 0.012 + Math.min(0.4, Math.abs(st.vel) * 0.16) + 0.04 * smooth(0.1, 0.6, p);
     c.lineCap = 'round';
     for (const s of st.stars) {
@@ -173,9 +174,10 @@ function createScene(scene) {
   function applyScroll(p) {
     scene.style.setProperty('--p', p.toFixed(4));
     // 로고: 잠시 머문 뒤 글자는 옆으로 빠지고, 심볼 'U'의 연두 원을 향해 날아 들어간다
-    const logoOut = smooth(0.04, 0.2, p);
+    const q = Math.min(1, p / FLY_K);
+    const logoOut = smooth(0.04, 0.2, q);
     scene.style.setProperty('--logo-o', (1 - logoOut).toFixed(3));
-    const wOut = smooth(0.03, 0.1, p);
+    const wOut = smooth(0.03, 0.1, q);
     if (word) {
       word.style.opacity = (1 - wOut).toFixed(3);
       word.style.transform = `translateX(${(wOut * 70).toFixed(1)}px)`;
@@ -183,12 +185,12 @@ function createScene(scene) {
       sub.style.opacity = (1 - wOut).toFixed(3);
     }
     if (sym) {
-      const toC = smooth(0.03, 0.13, p);
-      const sc = Math.pow(FLY_SCALE, smooth(0.05, 0.23, p));
-      const so = 1 - smooth(0.13, 0.21, p);
+      const toC = smooth(0.03, 0.13, q);
+      const sc = Math.pow(FLY_SCALE, smooth(0.05, 0.23, q));
+      const so = 1 - smooth(0.13, 0.21, q);
       sym.style.transform = `translate(${(st.fly.dx * toC).toFixed(1)}px, ${(st.fly.dy * toC).toFixed(1)}px) scale(${sc.toFixed(4)})`;
       sym.style.opacity = so.toFixed(3);
-      sym.style.filter = p > 0.1 ? `blur(${(smooth(0.1, 0.21, p) * 2.2).toFixed(2)}px)` : 'none';
+      sym.style.filter = q > 0.1 ? `blur(${(smooth(0.1, 0.21, q) * 2.2).toFixed(2)}px)` : 'none';
       sym.style.visibility = so < 0.005 ? 'hidden' : 'visible';
     }
     // 3줄 띠 와이프 — 오른쪽에서 왼쪽으로 화면을 쓸고 지나간다
@@ -201,10 +203,10 @@ function createScene(scene) {
     // 대표 이미지: 화면에 머문 상태에서 천천히 확대
     scene.style.setProperty('--zoom', (1 + 0.38 * smooth(0.03, 0.85, p)).toFixed(4));
     // 글자가 들어올 때 배경을 조금 눌러 가독성 확보
-    scene.style.setProperty('--scrim', (0.12 + 0.42 * smooth(0.16, 0.34, p)).toFixed(3));
-    scene.style.setProperty('--hint', (1 - smooth(0.0, 0.04, p)).toFixed(3));
+    scene.style.setProperty('--scrim', (0.12 + 0.66 * smooth(0.16, 0.34, q)).toFixed(3));
+    scene.style.setProperty('--hint', (1 - smooth(0.0, 0.04, q)).toFixed(3));
     // 끝부분: 아래 공고 목록의 색으로 자연스럽게 이어진다
-    scene.style.setProperty('--end', smooth(0.9, 1, p).toFixed(3));
+    scene.style.setProperty('--end', smooth(0.93, 1, p).toFixed(3));
     let cur = 0;
     for (const b of beats) {
       const [i0, i1, o0, o1] = b.r;

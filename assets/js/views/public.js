@@ -84,21 +84,21 @@ function sceneBlock(C, job) {
       <a href="#scene-mission" class="scene__hint" data-action="scene-next"><span>스크롤해서 둘러보기</span><i aria-hidden="true"></i></a>
 
       <div class="scene__beats">
-        <article class="beat" id="scene-mission" data-beat="0.22,0.3,0.46,0.5">
+        <article class="beat" id="scene-mission" data-beat="0.17,0.21,0.4,0.43">
           <p class="beat__k">MISSION · 미션</p>
           <h2 class="beat__t">${C.mission}</h2>
           <p class="beat__d">${C.aboutDetail}</p>
         </article>
-        <article class="beat" data-beat="0.5,0.54,0.67,0.71">
+        <article class="beat" data-beat="0.43,0.46,0.63,0.66">
           <p class="beat__k">VISION · 비전</p>
           <h2 class="beat__t beat__t--xl">사회복지사의 목소리를 정책으로!<br>사회복지사의 열정을 권리로!</h2>
         </article>
-        <article class="beat" data-beat="0.71,0.75,0.83,0.87">
+        <article class="beat" data-beat="0.66,0.69,0.84,0.87">
           <p class="beat__k">ABOUT · 협회</p>
           <h2 class="beat__t">${C.about}</h2>
           <ul class="beat__kw">${C.areas.map((a) => html`<li>${a.name}</li>`)}</ul>
         </article>
-        <article class="beat beat--job" data-beat="0.85,0.93">
+        <article class="beat beat--job" data-beat="0.86,0.91">
           <p class="beat__k">NOW HIRING · 지금 모집 중</p>
           <a class="feature" href="#/jobs/${job.id}">
             <span class="feature__art">${raw(jobArtSvg(job.id))}</span>
@@ -181,7 +181,7 @@ export const home = {
       const stage = sc.querySelector('.scene__stage');
       const span = sc.offsetHeight - stage.offsetHeight;
       const top = sc.getBoundingClientRect().top + window.scrollY - (document.querySelector('.site-header')?.offsetHeight || 0);
-      window.scrollTo({ top: top + span * 0.3, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      window.scrollTo({ top: top + span * 0.26, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     },
     'alert-unsub': () => openModal(html`<form data-form="alert-unsub">
       <label class="field"><span class="field__label">알림을 신청한 이메일</span><input type="email" class="input" name="email" required autocomplete="email"></label>
