@@ -619,7 +619,7 @@ a.kpi:hover { border-color: var(--g500); color: inherit; }
 .scene { position: relative; height: 520vh; background: #001a1b; color: #fff; --hdr: 64px; }
 .scene__stage { position: sticky; top: var(--hdr); height: calc(100vh - var(--hdr)); height: calc(100svh - var(--hdr)); overflow: hidden; isolation: isolate; }
 .scene__zoom { position: absolute; inset: 0; transform: scale(var(--zoom, 1)); transform-origin: 50% 47%; will-change: transform; }
-.scene__far, .scene__near { position: absolute; inset: -24px; will-change: transform; }
+.scene__far, .scene__near { position: absolute; inset: -24px; }
 .scene__far canvas, .scene__near canvas { display: block; width: 100%; height: 100%; }
 .scene__scrim { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 70% at 50% 50%, rgba(0, 26, 27, calc(var(--scrim, .12) * .55)), rgba(0, 18, 19, var(--scrim, .12))); }
 .scene__fade { position: absolute; left: 0; right: 0; bottom: 0; height: 45%; pointer-events: none; background: linear-gradient(rgba(0, 26, 27, 0), #001a1b 92%); opacity: var(--end, 0); }

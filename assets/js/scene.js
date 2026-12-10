@@ -6,6 +6,9 @@
 // - 모션 줄이기 설정에서는 아무것도 움직이지 않고, CSS가 같은 내용을 정적인 이미지·텍스트로 보여 준다.
 
 const PALETTE = ['#00b4ac', '#00a9ac', '#009b9d', '#7fd4d0', '#e6f4f4', '#ffffff'];
+// 캔버스 픽셀 상한 — 큰 고해상도 화면에서 메모리가 과하게 쓰이지 않도록
+const MAX_NEAR_PX = 3_500_000;
+const MAX_FAR_PX = 1_600_000;
 const NEAR_PX = 10;   // 가까운 이미지 레이어 이동 폭 (8~12px)
 const FAR_PX = 3;     // 먼 배경 이동 폭 (2~4px)
 
@@ -67,7 +70,12 @@ function createScene(scene) {
     // 레이어는 가장자리가 보이지 않도록 조금 크게 깔린다 (CSS inset 음수)
     for (const cv of [farCv, nearCv]) {
       const b = cv.parentElement.getBoundingClientRect();
-      cv.width = Math.round(b.width * st.dpr); cv.height = Math.round(b.height * st.dpr);
+      const bw = Math.max(1, b.width), bh = Math.max(1, b.height);
+      // 먼 배경은 흐릿해도 되므로 1배, 빛줄기는 상한 안에서 최대 2배
+      const want = cv === farCv ? 1 : st.dpr;
+      const k = Math.min(want, Math.sqrt((cv === farCv ? MAX_FAR_PX : MAX_NEAR_PX) / (bw * bh)));
+      cv.width = Math.round(bw * k); cv.height = Math.round(bh * k);
+      cv.dataset.k = k;
     }
     const n = st.w < 700 ? 320 : 620;
     const R = rng(1986);
@@ -84,7 +92,7 @@ function createScene(scene) {
   /** 먼 배경: 깊은 청록 공간 + 옅은 빛기둥 + 작은 별. 크기가 바뀔 때만 그린다. */
   function drawFar() {
     const c = farCv.getContext('2d');
-    const W = farCv.width, H = farCv.height, d = st.dpr;
+    const W = farCv.width, H = farCv.height, d = +farCv.dataset.k || 1;
     const g = c.createRadialGradient(W * 0.5, H * 0.46, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
     g.addColorStop(0, '#0a6b6d'); g.addColorStop(0.35, '#014d4f'); g.addColorStop(0.75, '#002b2c'); g.addColorStop(1, '#001a1b');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -108,7 +116,7 @@ function createScene(scene) {
   /** 가까운 이미지 레이어: 소실점으로 빨려 들어가는 빛줄기. 스크롤 위치만큼 앞으로 나아간다. */
   function drawNear(p) {
     const c = nearCv.getContext('2d');
-    const W = nearCv.width, H = nearCv.height, d = st.dpr;
+    const W = nearCv.width, H = nearCv.height, d = +nearCv.dataset.k || 1;
     c.clearRect(0, 0, W, H);
     const cx = W / 2, cy = H * 0.47, f = Math.min(W, H) * 0.32;
     // 소실점의 연두 빛 — 장면이 깊어질수록 커진다
@@ -192,13 +200,24 @@ function createScene(scene) {
     st.farC.x = lerp(st.farC.x, st.mt.x, kf); st.farC.y = lerp(st.farC.y, st.mt.y, kf);
     const kl = 1 - Math.exp(-dt * (st.inside ? 8 : 1.6));
     st.lc.x = lerp(st.lc.x, st.lt.x, kl); st.lc.y = lerp(st.lc.y, st.lt.y, kl);
-    near.style.transform = `translate3d(${(-st.nearC.x * NEAR_PX).toFixed(2)}px, ${(-st.nearC.y * NEAR_PX).toFixed(2)}px, 0)`;
-    far.style.transform = `translate3d(${(-st.farC.x * FAR_PX).toFixed(2)}px, ${(-st.farC.y * FAR_PX).toFixed(2)}px, 0)`;
+    near.style.transform = `translate(${(-st.nearC.x * NEAR_PX).toFixed(2)}px, ${(-st.nearC.y * NEAR_PX).toFixed(2)}px)`;
+    far.style.transform = `translate(${(-st.farC.x * FAR_PX).toFixed(2)}px, ${(-st.farC.y * FAR_PX).toFixed(2)}px)`;
     light.style.setProperty('--lx', `${(st.lc.x * 100).toFixed(2)}%`);
     light.style.setProperty('--ly', `${(st.lc.y * 100).toFixed(2)}%`);
 
     if (st.visible && (scrolled || st.vel !== 0)) drawNear(p);
     st.p = p;
+    // 움직이는 것이 없으면 루프를 멈춘다 (스크롤·커서 이벤트가 다시 깨운다)
+    const settling = st.vel !== 0
+      || Math.abs(st.nearC.x - st.mt.x) + Math.abs(st.nearC.y - st.mt.y) > 0.002
+      || Math.abs(st.farC.x - st.mt.x) + Math.abs(st.farC.y - st.mt.y) > 0.002
+      || Math.abs(st.lc.x - st.lt.x) + Math.abs(st.lc.y - st.lt.y) > 0.001;
+    st.raf = scrolled || settling ? requestAnimationFrame(frame) : 0;
+  }
+
+  function wake() {
+    if (st.dead || st.raf) return;
+    st.lastT = performance.now();
     st.raf = requestAnimationFrame(frame);
   }
 
@@ -210,21 +229,25 @@ function createScene(scene) {
     st.mt.x = x * 2 - 1; st.mt.y = y * 2 - 1;
     st.lt.x = x; st.lt.y = y;
     light.classList.add('is-on');
+    wake();
   }
   function onLeave() {
     st.inside = false;
     st.mt.x = 0; st.mt.y = 0; st.lt.x = 0.5; st.lt.y = 0.45;
     light.classList.remove('is-on');
+    wake();
   }
 
-  const io = new IntersectionObserver(([en]) => { st.visible = en.isIntersecting; if (st.visible) st.p = -1; });
-  const ro = new ResizeObserver(() => resize());
+  const io = new IntersectionObserver(([en]) => { st.visible = en.isIntersecting; if (st.visible) { st.p = -1; wake(); } });
+  const ro = new ResizeObserver(() => { resize(); wake(); });
+  const onScroll = () => wake();
 
   function destroy() {
     if (st.dead) return;
     st.dead = true;
     cancelAnimationFrame(st.raf);
     io.disconnect(); ro.disconnect();
+    window.removeEventListener('scroll', onScroll);
     window.removeEventListener('pointermove', onMove);
     document.documentElement.removeEventListener('pointerleave', onLeave);
     window.removeEventListener('blur', onLeave);
@@ -245,6 +268,7 @@ function createScene(scene) {
   applyScroll(progress());
   drawNear(progress());
   io.observe(stage); ro.observe(stage);
+  window.addEventListener('scroll', onScroll, { passive: true });
   if (finePointer) {
     window.addEventListener('pointermove', onMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
