@@ -86,17 +86,29 @@ function sceneBlock(C, job) {
       <div class="scene__beats">
         <article class="beat" id="scene-mission" data-beat="0.17,0.21,0.4,0.43">
           <p class="beat__k">MISSION · 미션</p>
-          <h2 class="beat__t">${C.mission}</h2>
-          <p class="beat__d">${C.aboutDetail}</p>
+          <h2 class="words">
+            <span class="w w--lead" style="--i:0">사회복지사의</span>
+            <span class="w w--big w--accent" style="--i:1">권익옹호</span>
+            <span class="w w--big" style="--i:2"><em class="w--mark">전문성</em> 강화</span>
+          </h2>
         </article>
         <article class="beat" data-beat="0.43,0.46,0.63,0.66">
           <p class="beat__k">VISION · 비전</p>
-          <h2 class="beat__t beat__t--xl">사회복지사의 목소리를 정책으로!<br>사회복지사의 열정을 권리로!</h2>
+          <h2 class="words">
+            <span class="w w--lead" style="--i:0">사회복지사의 목소리를</span>
+            <span class="w w--big w--accent" style="--i:1">정책으로!</span>
+            <span class="w w--lead w--gap" style="--i:2">사회복지사의 열정을</span>
+            <span class="w w--big" style="--i:3"><em class="w--mark">권리</em>로!</span>
+          </h2>
         </article>
         <article class="beat" data-beat="0.66,0.69,0.84,0.87">
           <p class="beat__k">ABOUT · 협회</p>
-          <h2 class="beat__t">${C.about}</h2>
-          <ul class="beat__kw">${C.areas.map((a) => html`<li>${a.name}</li>`)}</ul>
+          <h2 class="words">
+            <span class="w w--lead" style="--i:0">서울 현장의 사회복지사가</span>
+            <span class="w w--big" style="--i:1"><em class="w--accent">존중</em>받고,</span>
+            <span class="w w--big" style="--i:2"><em class="w--mark">성장</em>하도록.</span>
+          </h2>
+          <p class="w words__tag" style="--i:3">${ORG.name} · 법정 직능단체</p>
         </article>
         <article class="beat beat--job" data-beat="0.86,0.91">
           <p class="beat__k">NOW HIRING · 지금 모집 중</p>
