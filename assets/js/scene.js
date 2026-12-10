@@ -214,6 +214,7 @@ function createScene(scene) {
       const vout = o0 != null && !Number.isNaN(o0) ? smooth(o0, o1, p) : 0;
       const o = vin * (1 - vout);
       b.el.style.opacity = o.toFixed(3);
+      b.el.style.setProperty('--v', vin.toFixed(3)); // 단어가 하나씩 뒤따라 들어온다
       b.el.style.transform = `translate3d(0, ${((1 - vin) * 48 - vout * 48).toFixed(1)}px, 0)`;
       b.el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
       b.el.toggleAttribute('inert', o < 0.5);

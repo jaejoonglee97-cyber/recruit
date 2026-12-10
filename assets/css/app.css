@@ -649,6 +649,16 @@ a.kpi:hover { border-color: var(--g500); color: inherit; }
 .beat__d { color: #22292b; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.7; font-weight: 500; max-width: 680px; margin: 0; }
 .beat__kw { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .beat__kw li { border: 1px solid #b7dcdc; border-radius: 99px; padding: 9px 18px; font-size: 16px; font-weight: 700; color: var(--teal-deep); background: rgba(255, 255, 255, .85); backdrop-filter: blur(6px); }
+/* 핵심 단어 조합 — 작은 도입구 + 큰 단어, 단어마다 조금씩 늦게 들어온다 */
+.words { display: grid; justify-items: start; gap: 0; margin: 0; font-weight: 800; letter-spacing: -.035em; color: var(--ink); }
+.w { --s: clamp(0, calc(var(--v, 1) * 2.4 - var(--i, 0) * .45), 1); opacity: var(--s); transform: translateY(calc((1 - var(--s)) * 26px)); display: block; }
+.w--lead { font-size: clamp(18px, 1.9vw, 26px); font-weight: 700; letter-spacing: -.01em; color: var(--ink-2); margin: 0 0 .2em; }
+.w--gap { margin-top: .9em; }
+.w--big { font-size: clamp(46px, 8.4vw, 132px); line-height: 1.04; }
+.words em { font-style: normal; }
+.w--accent { color: var(--teal); }
+.w--mark { background: linear-gradient(transparent 62%, rgba(166, 205, 57, .55) 62%, rgba(166, 205, 57, .55) 90%, transparent 90%); }
+.words__tag { margin: 22px 0 0; font-size: clamp(14px, 1.2vw, 16px); font-weight: 600; color: var(--teal-strong); letter-spacing: .02em; }
 .beat__more { display: inline-block; margin-top: 14px; color: var(--teal-strong); font-size: 14px; }
 .beat__more:hover { color: var(--teal-deep); }
 
