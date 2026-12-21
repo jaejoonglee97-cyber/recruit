@@ -3,10 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 시제품(데모) 동안은 검색 노출을 막아 둔다. 실제 운영 시 noindex를 지우고 vercel.json·robots.txt도 함께 연다 -->
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="통합 채용시스템 시제품(데모) — 지원서 작성부터 결과 확인, 증빙 제출, 면접 안내까지 한곳에서. 모든 정보는 가상입니다.">
-  <meta name="theme-color" content="#006E70">
   <title>서울특별시사회복지사협회 채용 (데모)</title>
+  <meta name="description" content="서울특별시사회복지사협회 채용 — 사회복지사의 권익옹호·전문성 강화를 함께할 사람을 찾습니다. 공고 확인부터 지원, 결과 확인, 증빙 제출, 면접 안내까지 한곳에서. 시제품(데모)이며 모든 정보는 가상입니다.">
+  <meta name="keywords" content="서울특별시사회복지사협회, 사회복지사 채용, 사회복지 채용, 서울 사회복지사, 권익지원센터 채용">
+  <meta name="author" content="서울특별시사회복지사협회">
+  <meta name="theme-color" content="#006E70">
+  <link rel="canonical" href="https://recruit-lac.vercel.app/">
+
+  <!-- 링크 미리보기 (카카오톡·페이스북·밴드·슬랙 등 Open Graph) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="서울특별시사회복지사협회 채용">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:url" content="https://recruit-lac.vercel.app/">
+  <meta property="og:title" content="서울특별시사회복지사협회 채용 (데모)">
+  <meta property="og:description" content="권익옹호와 전문성, 함께할 사람을 찾습니다. 공고 확인부터 지원·결과 확인까지 한곳에서. (시제품·모든 정보는 가상)">
+  <meta property="og:image" content="https://recruit-lac.vercel.app/assets/brand/og-image.jpg">
+  <meta property="og:image:secure_url" content="https://recruit-lac.vercel.app/assets/brand/og-image.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="서울특별시사회복지사협회 채용 — 권익옹호와 전문성, 함께할 사람을 찾습니다">
+  <!-- X(트위터) -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="서울특별시사회복지사협회 채용 (데모)">
+  <meta name="twitter:description" content="권익옹호와 전문성, 함께할 사람을 찾습니다. 공고 확인부터 지원·결과 확인까지 한곳에서.">
+  <meta name="twitter:image" content="https://recruit-lac.vercel.app/assets/brand/og-image.jpg">
+  <meta name="twitter:image:alt" content="서울특별시사회복지사협회 채용">
+
+  <!-- 검색엔진용 구조화 데이터 (기관·사이트 정보만. 가상 공고는 JobPosting으로 올리지 않는다) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://sasw.or.kr/#org",
+        "name": "서울특별시사회복지사협회",
+        "alternateName": "Seoul Association of Social Workers",
+        "url": "https://sasw.or.kr/",
+        "logo": "https://recruit-lac.vercel.app/assets/brand/logo-horizontal.png",
+        "sameAs": [
+          "https://pf.kakao.com/_EUxjxlxb",
+          "https://www.instagram.com/sasw1986",
+          "https://www.facebook.com/seoulsocialworker",
+          "https://www.youtube.com/user/Seoulsocailworkers"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://recruit-lac.vercel.app/#site",
+        "name": "서울특별시사회복지사협회 채용",
+        "url": "https://recruit-lac.vercel.app/",
+        "inLanguage": "ko-KR",
+        "publisher": { "@id": "https://sasw.or.kr/#org" }
+      }
+    ]
+  }
+  </script>
+  <link rel="apple-touch-icon" href="assets/brand/symbol.png">
   <link rel="icon" type="image/png" href="assets/brand/symbol.png">
   <!-- 협회 브랜드 기준서 권장 서체: Pretendard → Noto Sans KR → 맑은 고딕 -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
