@@ -1,2 +1,17 @@
+# 시제품(데모) 기간: 검색엔진 수집은 막고, 링크 미리보기(Open Graph)만 허용한다.
+# 실제 운영 시 아래 마지막 그룹을 "Allow: /"로 바꾸고 Sitemap 줄을 살린다.
+
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: kakaotalk-scrap
+User-agent: Twitterbot
+User-agent: Slackbot-LinkExpanding
+User-agent: Discordbot
+User-agent: LinkedInBot
+User-agent: TelegramBot
+Allow: /
+
 User-agent: *
 Disallow: /
+
+# Sitemap: https://recruit-lac.vercel.app/sitemap.xml
